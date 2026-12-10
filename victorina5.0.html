@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Викторина: Жизнь и словарь Владимира Даля</title>
+<style>
+  :root{
+    --text:#12213a; --muted:#5b6b82;
+    --accent:#0e6b5c; --accent2:#1e9e6a; --gold:#c9a227; --red:#c0392b;
+    --glass:rgba(255,255,255,.32);
+    --glass-strong:rgba(255,255,255,.55);
+    --border:rgba(255,255,255,.65);
+    --shadow:0 12px 40px rgba(30,50,80,.18);
+    --bg:#e8eef7;
+  }
+  body.dark{
+    --text:#e8eef7; --muted:#a9b7cc;
+    --glass:rgba(30,40,60,.45);
+    --glass-strong:rgba(25,35,55,.65);
+    --border:rgba(120,160,220,.35);
+    --bg:#0b1220;
+    --shadow:0 12px 40px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{min-height:100%;}
+  body{
+    font-family:'Inter','Segoe UI',Arial,sans-serif;
+    color:var(--text); min-height:100vh; padding:24px 16px;
+    position:relative; overflow-x:hidden;
+    background:var(--bg);
+    transition:background .4s ease, color .4s ease;
+  }
+
+  .bg-layer{
+    position:fixed; inset:-20%; z-index:-3; pointer-events:none;
+    filter:blur(60px) saturate(160%);
+    opacity:.9; transition:opacity .4s ease;
+  }
+  body.dark .bg-layer{opacity:.35;}
+  .bg-layer.a{
+    background:
+      radial-gradient(circle at 20% 30%, #7aa8ff 0%, transparent 40%),
+      radial-gradient(circle at 80% 20%, #ffc878 0%, transparent 40%),
+      radial-gradient(circle at 70% 80%, #6ee0c0 0%, transparent 40%),
+      radial-gradient(circle at 15% 85%, #c9a8ff 0%, transparent 40%);
+    animation:float1 18s ease-in-out infinite alternate;
+  }
+  .bg-layer.b{
+    background:
+      radial-gradient(circle at 60% 10%, #ff9ec7 0%, transparent 40%),
+      radial-gradient(circle at 25% 70%, #8ee6ff 0%, transparent 40%),
+      radial-gradient(circle at 90% 60%, #b6ff9e 0%, transparent 40%);
+    animation:float2 22s ease-in-out infinite alternate;
+    opacity:.7;
+  }
+  .bg-layer.c{
+    background:linear-gradient(135deg,#dce9ff,#fff1dc 40%,#d9f5ea 70%,#ece0ff);
+    animation:hueShift 30s linear infinite;
+    opacity:.55;
+  }
+  @keyframes float1{
+    0%{transform:translate(0,0) scale(1);}
+    50%{transform:translate(4%, -3%) scale(1.08);}
+    100%{transform:translate(-3%, 4%) scale(1.03);}
+  }
+  @keyframes float2{
+    0%{transform:translate(0,0) scale(1.05);}
+    50%{transform:translate(-4%, 3%) scale(1);}
+    100%{transform:translate(3%, -4%) scale(1.08);}
+  }
+  @keyframes hueShift{
+    0%{filter:hue-rotate(0deg);}
+    100%{filter:hue-rotate(360deg);}
+  }
+
+  h1,h2,h3{font-weight:800; letter-spacing:-.02em;}
+  .wrap{max-width:1080px; margin:0 auto; position:relative; z-index:1;}
+
+  .topbar{display:flex; justify-content:flex-start; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;}
+  .topbar .tools{display:flex; gap:8px;}
+  .icon-btn{
+    border:1px solid var(--border); background:var(--glass);
+    backdrop-filter:blur(10px); color:var(--text);
+    width:42px; height:42px; border-radius:14px; font-size:19px;
+    cursor:pointer; transition:.2s; display:flex; align-items:center; justify-content:center;
+  }
+  .icon-btn:hover{transform:translateY(-2px); background:var(--glass-strong);}
+
+  .header{text-align:center; margin-bottom:18px;}
+  .header h1{
+    font-size:clamp(22px,3.5vw,36px); color:var(--text);
+    text-shadow:0 2px 20px rgba(255,255,255,.35);
+  }
+  .header p{color:var(--muted); margin-top:8px; font-size:15px;}
+
+  .scoreboard{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px;}
+  .team-card{
+    position:relative;
+    background:var(--glass);
+    backdrop-filter:blur(22px) saturate(180%);
+    -webkit-backdrop-filter:blur(22px) saturate(180%);
+    border:1px solid var(--border);
+    border-radius:20px; padding:14px 12px; text-align:center;
+    box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.4);
+    transition:.35s ease; overflow:hidden;
+  }
+  .team-card::before{
+    content:""; position:absolute; top:-60%; left:-30%;
+    width:80%; height:200%;
+    background:linear-gradient(115deg, rgba(255,255,255,.5), rgba(255,255,255,0) 60%);
+    transform:rotate(8deg); pointer-events:none; opacity:.6;
+  }
+  .team-card.active{
+    background:linear-gradient(135deg, rgba(14,107,92,.9), rgba(30,158,106,.9));
+    color:#fff; transform:translateY(-4px) scale(1.04);
+    box-shadow:0 16px 40px rgba(14,107,92,.4), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .team-card .name{font-size:13px; opacity:.9; word-break:break-word; font-weight:600; position:relative;}
+  .team-card .score{font-size:26px; font-weight:800; margin-top:2px; position:relative;}
+  .team-card .score.neg{color:#e0212f;}
+  .team-card.active .score.neg{color:#ffb3b3;}
+  .team-card .streak{font-size:12px; font-weight:800; color:#ff7b00; margin-top:2px; position:relative; min-height:15px;}
+  .team-card .fifty{font-size:11px; opacity:.8; margin-top:2px; position:relative;}
+
+  .panel{
+    position:relative;
+    background:var(--glass-strong);
+    backdrop-filter:blur(30px) saturate(200%);
+    -webkit-backdrop-filter:blur(30px) saturate(200%);
+    border:1px solid var(--border);
+    border-radius:28px; padding:30px;
+    box-shadow:0 24px 70px rgba(30,50,80,.22), inset 0 1px 0 rgba(255,255,255,.5);
+    animation:fadeIn .45s ease; overflow:hidden;
+  }
+  .panel.shake{animation:shake .4s ease;}
+  @keyframes shake{
+    0%,100%{transform:translateX(0);}
+    20%{transform:translateX(-8px);}
+    40%{transform:translateX(8px);}
+    60%{transform:translateX(-5px);}
+    80%{transform:translateX(5px);}
+  }
+  .panel::before{
+    content:""; position:absolute; top:-40%; left:-20%;
+    width:60%; height:180%;
+    background:linear-gradient(115deg, rgba(255,255,255,.35), rgba(255,255,255,0) 55%);
+    transform:rotate(10deg); pointer-events:none;
+  }
+  @keyframes fadeIn{from{opacity:0; transform:translateY(12px);} to{opacity:1; transform:none;}}
+
+  .badge{
+    display:inline-flex; align-items:center; gap:6px;
+    background:rgba(14,107,92,.14); color:var(--accent);
+    padding:5px 12px; border-radius:999px; font-size:13px; font-weight:700;
+    border:1px solid rgba(14,107,92,.25);
+    backdrop-filter:blur(6px); position:relative;
+  }
+  body.dark .badge{color:#5fe0b8;}
+
+  .progress-wrap{display:flex; align-items:center; gap:10px; margin-bottom:8px; position:relative;}
+  .progress-track{flex:1; height:8px; background:rgba(30,50,80,.14); border-radius:999px; overflow:hidden;}
+  body.dark .progress-track{background:rgba(255,255,255,.12);}
+  .progress-fill{height:100%; width:0%; background:linear-gradient(90deg,#7aa8ff,var(--accent2)); transition:width .4s ease; border-radius:999px;}
+  .progress-label{font-size:13px; font-weight:700; color:var(--muted); white-space:nowrap;}
+
+  .timer-bar{height:7px; background:rgba(30,50,80,.12); border-radius:999px; overflow:hidden; margin:12px 0 20px; position:relative;}
+  body.dark .timer-bar{background:rgba(255,255,255,.12);}
+  .timer-fill{height:100%; width:100%; background:linear-gradient(90deg,var(--accent),var(--accent2),#7ad9b3); transition:width 1s linear; border-radius:999px;}
+  .timer-fill.low{background:linear-gradient(90deg,#e0212f,#ff7b00); animation:pulse 0.8s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.55;}}
+
+  .qmeta{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; position:relative;}
+  .clock{font-weight:800; color:var(--accent); font-size:16px;}
+  .clock.low{color:#e0212f; animation:pulse 0.8s infinite;}
+  .bonus-tag{background:linear-gradient(135deg,#ff7b00,#e0212f); color:#fff; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:800; margin-left:8px;}
+  .bet-tag{background:linear-gradient(135deg,#7aa8ff,#4d7cff); color:#fff; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:800; margin-left:8px;}
+  .debt-tag{background:linear-gradient(135deg,#a06bff,#7a3cff); color:#fff; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:800; margin-left:8px;}
+  .pass-tag{background:linear-gradient(135deg,#ffb199,#ff8a66); color:#3a0d00; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:800; margin-left:8px;}
+
+  .question{font-size:clamp(19px,2.6vw,26px); font-weight:800; margin-bottom:20px; line-height:1.35; position:relative;}
+  .question.bonus{color:#e0212f;}
+
+  .options{display:grid; gap:10px; position:relative;}
+  .option{
+    position:relative;
+    padding:15px 18px; border-radius:18px; font-size:16px; cursor:pointer;
+    background:rgba(255,255,255,.45);
+    border:1px solid var(--border);
+    backdrop-filter:blur(14px) saturate(160%);
+    transition:.2s ease; font-weight:600;
+    box-shadow:0 4px 14px rgba(30,50,80,.08), inset 0 1px 0 rgba(255,255,255,.5);
+    overflow:hidden;
+  }
+  body.dark .option{background:rgba(255,255,255,.08);}
+  .option:hover{
+    background:rgba(255,255,255,.75);
+    border-color:var(--accent2);
+    transform:translateY(-2px);
+    box-shadow:0 10px 26px rgba(30,158,106,.22), inset 0 1px 0 #fff;
+  }
+  body.dark .option:hover{background:rgba(255,255,255,.16);}
+  .option.correct{
+    background:rgba(30,158,106,.28)!important;
+    border-color:var(--accent2)!important; color:#0b5a3d!important;
+    animation:correctPop .45s ease;
+  }
+  .option.correct::after{content:" ✓"; font-weight:900; color:#0b5a3d;}
+  .option.wrong{
+    background:rgba(192,57,43,.2)!important;
+    border-color:var(--red)!important; color:#8e2a20!important;
+    animation:shake .4s ease;
+  }
+  .option.wrong::after{content:" ✗"; font-weight:900; color:#8e2a20;}
+  .option.hidden{opacity:.25; pointer-events:none; text-decoration:line-through;}
+  @keyframes correctPop{0%{transform:scale(1);}50%{transform:scale(1.05);}100%{transform:scale(1);}}
+
+  .controls{display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; position:relative; align-items:center;}
+  button{
+    padding:12px 22px; border-radius:16px; font-size:15px;
+    cursor:pointer; transition:.2s; font-weight:700; font-family:inherit;
+    border:1px solid var(--border);
+    backdrop-filter:blur(8px);
+  }
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; box-shadow:0 8px 22px rgba(14,107,92,.35);}
+  .btn-primary:hover{transform:translateY(-2px); box-shadow:0 12px 28px rgba(14,107,92,.45);}
+  .btn-gold{background:linear-gradient(135deg,#e2b93b,var(--gold)); color:#fff; box-shadow:0 8px 22px rgba(201,162,39,.4);}
+  .btn-gold:hover{transform:translateY(-2px); box-shadow:0 12px 28px rgba(201,162,39,.5);}
+  .btn-ghost{background:var(--glass); color:var(--text);}
+  .btn-ghost:hover{background:var(--glass-strong);}
+  .btn-fifty{background:linear-gradient(135deg,#7aa8ff,#4d7cff); color:#fff; box-shadow:0 8px 22px rgba(77,124,255,.4);}
+  .btn-fifty:hover{transform:translateY(-2px);}
+  .btn-fifty:disabled{opacity:.4; cursor:not-allowed; transform:none;}
+  .btn-pass{background:linear-gradient(135deg,#a06bff,#7a3cff); color:#fff; box-shadow:0 8px 22px rgba(122,60,255,.4);}
+  .btn-pass:hover{transform:translateY(-2px);}
+  .btn-pass:disabled{opacity:.4; cursor:not-allowed; transform:none;}
+  .btn-bet{background:linear-gradient(135deg,#ff9a3c,#ff6b00); color:#fff; box-shadow:0 8px 22px rgba(255,107,0,.4);}
+  .btn-bet:hover{transform:translateY(-2px);}
+  .btn-bet:disabled{opacity:.4; cursor:not-allowed; transform:none;}
+
+  .compliment{font-size:15px; font-weight:700; color:var(--accent); margin-top:10px; position:relative;}
+  body.dark .compliment{color:#5fe0b8;}
+  .penalty{
+    display:inline-block; margin-top:10px;
+    font-size:14px; font-weight:800; color:#e0212f;
+    background:rgba(224,33,47,.12);
+    border:1px solid rgba(224,33,47,.3);
+    padding:8px 14px; border-radius:12px;
+  }
+
+  .slide-text{font-size:16.5px; line-height:1.75; color:var(--text); position:relative;}
+  .slide-text p{margin-bottom:14px;}
+  .slide-text b{color:var(--text);}
+
+  .setup input{
+    width:100%; padding:12px 14px; font-size:16px; font-family:inherit;
+    border:1px solid var(--border); border-radius:14px;
+    background:var(--glass); color:var(--text);
+    margin-top:6px; outline:none; transition:.2s; position:relative;
+  }
+  .setup input:focus{border-color:var(--accent2); box-shadow:0 0 0 4px rgba(30,158,106,.18);}
+  .setup label{display:block; margin-top:14px; font-weight:700; font-size:15px; position:relative;}
+  .setup .hint{font-size:13px; color:var(--muted);}
+
+  .final{text-align:center; position:relative;}
+  .final h2{font-size:30px; margin-bottom:18px; color:var(--accent);}
+  body.dark .final h2{color:#5fe0b8;}
+
+  .podium{display:flex; align-items:flex-end; justify-content:center; gap:14px; margin:24px auto 10px; max-width:640px;}
+  .podium .place{display:flex; flex-direction:column; align-items:center; gap:6px; flex:1;}
+  .podium .bar{
+    width:100%; border-radius:16px 16px 0 0;
+    background:linear-gradient(180deg, var(--glass-strong), rgba(255,255,255,.15));
+    border:1px solid var(--border); border-bottom:none;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+    padding:10px 6px; font-weight:800; color:var(--text);
+    animation:rise .7s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  .podium .p1 .bar{height:150px; background:linear-gradient(180deg,#ffe07a,#e2b93b); color:#4a3700;}
+  .podium .p2 .bar{height:110px; background:linear-gradient(180deg,#e6e9ef,#b9c0cc); color:#2b3340;}
+  .podium .p3 .bar{height:80px; background:linear-gradient(180deg,#f3c39a,#c98b5a); color:#3d2200;}
+  .podium .medal{font-size:30px;}
+  .podium .pname{font-size:12px; font-weight:700; color:var(--muted); max-width:110px; word-break:break-word;}
+  .podium .ppts{font-size:14px; font-weight:900;}
+  @keyframes rise{from{transform:translateY(40px); opacity:0;} to{transform:none; opacity:1;}}
+
+  .fastest{font-size:14px; color:var(--muted); margin-top:6px;}
+
+  .final-mark{display:flex; flex-direction:column; align-items:center; justify-content:center; margin:18px auto 8px; position:relative;}
+  .five{
+    font-size:clamp(90px,18vw,150px); font-weight:900; line-height:1; color:#e0212f;
+    text-shadow:0 2px 0 #a5101b,0 4px 0 #8d0d17,0 8px 18px rgba(224,33,47,.45),0 0 40px rgba(224,33,47,.35);
+    transform:rotate(-6deg); animation:fivePop .7s cubic-bezier(.2,1.4,.4,1) both;
+    position:relative; z-index:2;
+  }
+  .five::after{
+    content:""; position:absolute; inset:-10% -18%;
+    background:radial-gradient(circle, rgba(255,80,90,.35), transparent 65%);
+    z-index:-1; filter:blur(12px);
+  }
+  @keyframes fivePop{
+    0%{opacity:0; transform:rotate(-20deg) scale(.3);}
+    60%{opacity:1; transform:rotate(-4deg) scale(1.12);}
+    100%{opacity:1; transform:rotate(-6deg) scale(1);}
+  }
+  .final-note{margin-top:6px; font-size:clamp(17px,2.4vw,22px); font-weight:800; color:var(--text); animation:fadeIn .6s ease .25s both;}
+  .final-note .accent{color:#e0212f;}
+  .final-thanks{margin-top:4px; font-size:clamp(15px,2vw,18px); color:var(--muted); font-weight:600; animation:fadeIn .6s ease .45s both;}
+
+  .final-actions{display:flex; gap:22px; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:22px;}
+
+  /* ===== Книжная кнопка-ссылка ===== */
+  .book-cta{
+    display:flex; align-items:center; justify-content:center; gap:18px;
+    flex-wrap:wrap; margin-top:28px;
+    position:relative; z-index:5;
+  }
+  .book-arrows{
+    font-size:32px; line-height:1;
+    animation:bookBounce 0.9s ease-in-out infinite;
+    user-select:none; cursor:pointer;
+  }
+  @keyframes bookBounce{
+    0%,100%{transform:translateX(0);}
+    50%{transform:translateX(10px);}
+  }
+  .book-btn{
+    position:relative;
+    display:inline-flex; align-items:center; gap:14px;
+    padding:18px 38px 18px 28px;
+    background:linear-gradient(160deg,#c0392b 0%,#a82e22 45%,#8a1f14 100%);
+    color:#fff; text-decoration:none;
+    font-family:inherit; font-weight:700; font-size:15px; line-height:1.3;
+    border-radius:4px 12px 12px 4px;
+    border-left:14px solid #4a0d09;
+    box-shadow:
+      6px 6px 0 0 #3a0a06,
+      0 16px 36px rgba(125,25,17,.45),
+      inset 3px 0 6px rgba(0,0,0,.35),
+      inset 0 1px 0 rgba(255,255,255,.22);
+    transform:rotate(-1.5deg);
+    transition:transform .25s, box-shadow .25s;
+    max-width:420px; text-align:left;
+    cursor:pointer; pointer-events:auto; z-index:10;
+  }
+  .book-btn:hover{
+    transform:rotate(-1.5deg) translateY(-3px);
+    box-shadow:
+      6px 9px 0 0 #3a0a06,
+      0 22px 46px rgba(125,25,17,.55),
+      inset 3px 0 6px rgba(0,0,0,.35),
+      inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  /* торцы страниц — гладкий кремовый блок, не «молния» */
+  .book-btn::before{
+    content:"";
+    position:absolute; top:4px; bottom:4px; right:0;
+    width:12px;
+    background:linear-gradient(to right,
+      #e8dfc7 0%, #f8f1de 40%, #fffaf0 70%, #e8dfc7 100%);
+    border-radius:0 9px 9px 0;
+    box-shadow:
+      inset 1px 0 2px rgba(0,0,0,.15),
+      inset -1px 0 1px rgba(255,255,255,.5);
+    pointer-events:none;
+  }
+  /* закладка-ленточка сверху книги */
+  .book-btn::after{
+    content:"";
+    position:absolute; top:-3px; right:22%;
+    width:16px; height:26px;
+    background:linear-gradient(180deg,#e2b93b,#a8840f);
+    clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);
+    box-shadow:0 3px 6px rgba(0,0,0,.35);
+    pointer-events:none;
+  }
+  .book-face{
+    font-size:34px; line-height:1; flex-shrink:0;
+    animation:bookWink 2.4s ease-in-out infinite;
+    filter:drop-shadow(0 2px 4px rgba(0,0,0,.3));
+  }
+  @keyframes bookWink{
+    0%,85%,100%{transform:rotate(-6deg);}
+    92%{transform:rotate(10deg) scale(1.12);}
+  }
+  .book-text{display:flex; flex-direction:column; gap:3px;}
+  .book-title{font-size:15px;}
+  .book-sub{font-size:13px; opacity:.85; font-weight:600;}
+
+  .confetti{position:fixed; top:-10px; width:9px; height:9px; border-radius:2px; opacity:.9; pointer-events:none; animation:fall 3s linear forwards;}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg); opacity:0;}}
+
+  @media(max-width:700px){
+    body{padding:16px 10px;}
+    .scoreboard{grid-template-columns:repeat(2,1fr);}
+    .panel{padding:20px; border-radius:22px;}
+    .option{font-size:15px; padding:13px 15px;}
+    .bg-layer{filter:blur(40px) saturate(150%);}
+    .podium{gap:8px;}
+    .book-arrows{font-size:24px;}
+    .book-btn{padding:14px 26px 14px 20px; font-size:14px;}
+    .book-face{font-size:28px;}
+    .final-actions{gap:14px;}
+  }
+</style>
+</head>
+<body>
+<div class="bg-layer a"></div>
+<div class="bg-layer b"></div>
+<div class="bg-layer c"></div>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="tools">
+      <button class="icon-btn" id="soundBtn" title="Звук">🔊</button>
+      <button class="icon-btn" id="themeBtn" title="Тема">🌙</button>
+    </div>
+  </div>
+
+  <div class="header">
+    <h1>Жизнь и словарь Владимира Даля</h1>
+    <p>Интерактивная викторина · 4 команды · 12 вопросов · 3 темы</p>
+  </div>
+
+  <div class="scoreboard" id="scoreboard"></div>
+  <div class="panel" id="panel"></div>
+</div>
+
+<script>
+/* ================= ДАННЫЕ ================= */
+const baseTopics = [
+  {
+    title: "Тема 1 · Жизнь Даля",
+    questions: [
+      {q:"Первый брак Владимира Даля был с…", opts:["Юлия Андреева","Юлия Андерé","Юлиана Андерсон","Юлия Андре"], correct:1},
+      {q:"Кто из великих поэтов был у него в друзьях?", opts:["Лермонтов","Некрасов","Пушкин","Жуковский"], correct:2},
+      {q:"Что подарил этот друг Далю перед своей смертью?", opts:["Перстень с рубином","Тетрадь со стихами","Золотую цепочку","Перстень с изумрудом"], correct:3},
+      {q:"Где родился Владимир Даль?", opts:["В посёлке Луганский завод Харьковской губернии (ныне Харьков)","В посёлке Луганский завод Екатеринославской губернии (ныне Луганск)","В городе Луганске Екатеринославской губернии (ныне Луганск)","В посёлке Луганский завод Екатеринославской губернии (ныне Луганская область)"], correct:1}
+    ],
+    slide: {type:"slide", title:"ТЕМА 1. Жизнь Даля", html:`
+      <p>Владимир Иванович Даль родился <b>10 (22) ноября 1801 года</b> в посёлке Луганский завод Екатеринославской губернии — ныне это город Луганск. Отсюда и его псевдоним — «Казак Луганский». Он был моряком, военным врачом, писателем и этнографом, а главным делом жизни стал «Толковый словарь живого великорусского языка».</p>
+      <p>Но была у Даля и большая дружба — с Пушкиным. И у этой дружбы есть очень трогательная история.</p>
+      <p>Перед смертью Пушкин подарил Далю свой перстень с изумрудом — восьмиугольный, с надписью на древнееврейском языке. Произошло это в последние часы жизни поэта, <b>29 января (10 февраля) 1837 года</b>: после дуэли Пушкин прожил ещё 26 часов и раздал близким важные для него вещи. Он снял перстень с руки, надел его на палец Далю и попросил не продавать его в чужие руки. Даль так и не расстался с этим «талисманом» до конца жизни — а потом передал его вдове Пушкина, Наталье Николаевне, и она просила сохранить его для наследников.</p>
+      <p>Есть и ещё одна известная деталь — но уже в обратную сторону. Когда Пушкин выехал на дуэль, он, по легенде, был в тулупе, который подарил ему именно Даль. Вот такая дружба: перстень — в одну сторону, тулуп — в другую.</p>`}
+  },
+  {
+    title: "Тема 2 · Словарь Даля",
+    questions: [
+      {q:"Что означает слово из словаря Даля «Тороватый»?", opts:["Щедрый, но скупой","Скупой, не щедрый","Щедрый, не скупой","Торопливый, не скупой"], correct:2},
+      {q:"Сколько лет заняла работа над словарём?", opts:["35 лет","63 года","52 года","53 года"], correct:3},
+      {q:"Какое слово Даль придумал вместо «гармония»?", opts:["Сгласие","Сглас","Глас","Согласие"], correct:1},
+      {q:"С какого слова Даль начал собирать словарь?", opts:["Замолаживает","Пасмурнеет","Заволакивает","Ненастье"], correct:0}
+    ],
+    slide: {type:"slide", title:"ТЕМА 2. Словарь Даля", html:`
+      <p>Работа над словарём заняла <b>53 года</b>. Началось всё в марте 1819 года. Восемнадцатилетний мичман Володя Даль ехал из Петербурга по почтовому тракту. Смотрит в морозное небо — и извозчик тоже глядит туда и говорит: «Замолаживает». То есть: пасмурнеет, заволакивается тучами, клонится к ненастью. Даль такого слова никогда не слышал — и записал его в тетрадку. Он тогда ещё не знал, что только что начал дело всей своей жизни.</p>
+      <p>А закончилось всё за неделю до смерти, в 1872 году. Даль уже был прикован к постели. И он продиктовал дочери четыре последних слова, которые услышал от прислуги, — чтобы она внесла их в рукопись.</p>
+      <p>Итог — <b>4 тома, около 200 000 слов и 30 000 пословиц, поговорок и загадок</b>.</p>
+      <p>Но самое интересное — Даль не удержался и подсунул читателям собственные выдумки: «сглас» вместо «гармония», «живуля» вместо «автомат», «ловкосилье» вместо «гимнастика». Когда подделку раскрыли, ему пришлось написать статью «Ответ на приговор» — и честно признаться: да, есть слова, «не бывшие доселе в обиходе».</p>`}
+  },
+  {
+    title: "Тема 3 · Военная жизнь",
+    questions: [
+      {q:"Кем был В.И. Даль во время русско-турецкой войны?", opts:["Военный хирург-стоматолог","Военный врач-окулист","Военный хирург-терапевт","Военный хирург-окулист"], correct:3},
+      {q:"Кто вернул Далю верблюда с тетрадями?", opts:["Солдаты","Казаки","Турки","Офицеры"], correct:1},
+      {q:"В какой войне Даль участвовал как военный хирург?", opts:["В русско-турецкой войне 1828–1829 годов","В русско-турецкой войне 1829–1830 годов","В русско-турецкой войне 1827–1828 годов","В русско-турецкой войне 1828–1830 годов"], correct:0},
+      {q:"Что делал Даль как военный хирург-окулист?", opts:["Делал операции на глазах, в том числе удалял катаракту и лечил пленных","Делал операции на глазах, в том числе удалял глаукому","Делал операции на глазах, в том числе удалял катаракту","Делал операции на глазах, в том числе удалял катаракту и принимал роды"], correct:2}
+    ],
+    slide: {type:"slide", title:"ТЕМА 3. Военная жизнь Даля", html:`
+      <p>Даль был не только писателем и собирателем слов — он был <b>военным врачом</b>. И на войне с ним случались истории, достойные приключенческого романа.</p>
+      <p>Он участвовал в <b>русско-турецкой войне 1828–1829 годов</b> как военный хирург-окулист: делал операции на глазах, в том числе удалял катаракту. Солдаты его обожали — он лечил и своих, и пленных.</p>
+      <p>Однажды турки отбили верблюда, который вёз тетради Даля с материалами для словаря. Для него это была катастрофа — годы записей! Но казаки, обожавшие своего фронтового врача, тайно сходили в тыл к врагу и привезли верблюда с грузом обратно. Вот так словарь Даля был спасён казачьей смекалкой.</p>`}
+  }
+];
+
+/* ================= СБОРКА ФИКСИРОВАННОГО ПОРЯДКА ================= */
+function buildData(){
+  const out = [];
+  baseTopics.forEach(topic=>{
+    topic.questions.forEach(q=>out.push({...q, topic: topic.title}));
+    out.push({...topic.slide, topic: topic.title});
+  });
+  return out;
+}
+
+/* ================= СОСТОЯНИЕ ================= */
+let teams = ["Команда 1","Команда 2","Команда 3","Команда 4"];
+let scores = [0,0,0,0];
+let streaks = [0,0,0,0];
+let fiftyLeft = [1,1,1,1];
+let passLeft = [1,1,1,1];
+let betLeft = [1,1,1,1];
+let times = [[],[],[],[]];
+let currentTeam = 0;
+
+let data = [];
+let step = 0;
+let timer = null;
+let timeLeft = 60;
+let answered = false;
+let questionStart = 0;
+let bonusThisQuestion = false;
+let betActive = false;
+let soundOn = true;
+
+let passDebtTeam = -1;
+let passDebtPending = false;
+let passFromTeam = -1;
+
+const panel = document.getElementById('panel');
+const scoreboard = document.getElementById('scoreboard');
+
+/* ================= ССЫЛКА НА ДАЛЯ ================= */
+const DAHL_URL = 'https://ru.wikipedia.org/wiki/%D0%94%D0%B0%D0%BB%D1%8C,_%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80_%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2%D0%B8%D1%87';
+
+function openDahl(e){
+  if(e) e.preventDefault();
+  const win = window.open(DAHL_URL, '_blank', 'noopener');
+  if(!win){
+    window.location.href = DAHL_URL;
+  }
+}
+
+/* ================= ЗВУК ================= */
+let audioCtx = null;
+function ac(){
+  if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  return audioCtx;
+}
+function beep(freq, dur=0.08, type='sine', vol=0.15){
+  if(!soundOn) return;
+  const ctx = ac(); if(!ctx) return;
+  const o = ctx.createOscillator(); const g = ctx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.value = vol;
+  o.connect(g); g.connect(ctx.destination);
+  const t = ctx.currentTime;
+  o.start(t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.stop(t + dur);
+}
+function sndPick(){ beep(660, 0.06, 'square', 0.08); }
+function sndCorrect(){ beep(523,0.1); setTimeout(()=>beep(659,0.1),90); setTimeout(()=>beep(784,0.16),180); }
+function sndWrong(){ beep(200,0.18,'sawtooth',0.12); setTimeout(()=>beep(150,0.22,'sawtooth',0.12),120); }
+function sndTick(){ beep(880,0.03,'square',0.05); }
+function sndFanfare(){
+  const notes=[523,659,784,1047];
+  notes.forEach((f,i)=>setTimeout(()=>beep(f,0.18,'triangle',0.14), i*140));
+}
+function sndPass(){ beep(400,0.08,'sine'); setTimeout(()=>beep(600,0.1,'sine'),90); }
+function sndBet(){ beep(700,0.06,'square'); setTimeout(()=>beep(900,0.08,'square'),80); }
+function sndPenalty(){ beep(300,0.15,'sawtooth',0.13); setTimeout(()=>beep(220,0.2,'sawtooth',0.13),120); }
+
+/* ================= УТИЛИТЫ ================= */
+function shuffleArr(a){ const r=[...a]; for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [r[i],r[j]]=[r[j],r[i]];} return r; }
+
+function compliment(){
+  const arr = ["Верно! Даль бы гордился.","Точно в цель!","Блестяще!","Так держать!","Словарь одобряет!","Вот это память!","Казак Луганский аплодирует!"];
+  return arr[Math.floor(Math.random()*arr.length)];
+}
+function consolation(){
+  const arr = ["Неверно, но попытка красивая.","Почти! В следующий раз получится.","Даль бы сказал: «бывает».","Ошибка — тоже опыт.","Не расстраивайтесь, впереди ещё вопросы!"];
+  return arr[Math.floor(Math.random()*arr.length)];
+}
+
+function miniConfetti(n=30){
+  for(let i=0;i<n;i++){
+    const c = document.createElement('div');
+    c.className='confetti';
+    c.style.left = (window.innerWidth/2 + (Math.random()-0.5)*300)+'px';
+    c.style.top = (window.innerHeight/2 + (Math.random()-0.5)*100)+'px';
+    c.style.position='fixed';
+    c.style.background = ['#c9a227','#0e6b5c','#7aa8ff','#1e9e6a','#ff9ec7','#b6ff9e','#ff7b00'][Math.floor(Math.random()*7)];
+    c.style.animation = 'fall 2.2s linear forwards';
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(), 2400);
+  }
+}
+
+/* ================= РЕНДЕР ================= */
+function renderScoreboard(){
+  scoreboard.innerHTML = teams.map((t,i)=>`
+    <div class="team-card ${i===currentTeam?'active':''}">
+      <div class="name">${t}</div>
+      <div class="score ${scores[i]<0?'neg':''}">${scores[i]}</div>
+      <div class="streak">${streaks[i]>1?'🔥 x'+streaks[i]:''}</div>
+      <div class="fifty">50/50: ${fiftyLeft[i]>0?'✓':'—'} · передача: ${passLeft[i]>0?'✓':'—'} · x2: ${betLeft[i]>0?'✓':'—'}</div>
+    </div>`).join('');
+}
+
+function startTimer(){
+  clearInterval(timer);
+  timeLeft = 60; answered = false; questionStart = Date.now();
+  const bar = document.getElementById('timerFill');
+  const clock = document.getElementById('clock');
+  if(bar){ bar.style.width='100%'; bar.classList.remove('low'); }
+  if(clock){ clock.textContent='60 сек'; clock.classList.remove('low'); }
+  let ticked = false;
+  timer = setInterval(()=>{
+    timeLeft--;
+    if(bar) bar.style.width = (timeLeft/60*100)+'%';
+    if(clock) clock.textContent = timeLeft+' сек';
+    if(timeLeft<=10){
+      if(bar) bar.classList.add('low');
+      if(clock) clock.classList.add('low');
+      if(!ticked){ sndTick(); ticked=true; } else if(timeLeft%2===0){ sndTick(); }
+    }
+    if(timeLeft<=0){ clearInterval(timer); if(!answered) revealAnswer(null); }
+  },1000);
+}
+
+function renderSetup(){
+  clearInterval(timer);
+  panel.classList.remove('shake');
+  panel.innerHTML = `
+    <div class="setup">
+      <span class="badge">Настройка игры</span>
+      <h2 style="margin-top:12px;">Введите названия команд</h2>
+      <p class="hint" style="margin-top:8px;">Можно оставить как есть или вписать свои.</p>
+      ${teams.map((t,i)=>`
+        <label>Команда ${i+1}
+          <input id="team${i}" value="${t}" maxlength="30">
+        </label>`).join('')}
+      <div class="controls">
+        <button class="btn-primary" onclick="startGame()">Начать викторину →</button>
+      </div>
+    </div>`;
+}
+
+function startGame(){
+  for(let i=0;i<4;i++){
+    const val = document.getElementById('team'+i).value.trim();
+    teams[i] = val || ('Команда '+(i+1));
+  }
+  scores=[0,0,0,0]; streaks=[0,0,0,0];
+  fiftyLeft=[1,1,1,1]; passLeft=[1,1,1,1]; betLeft=[1,1,1,1];
+  times=[[],[],[],[]];
+  currentTeam=0; step=0; betActive=false;
+  passDebtTeam=-1; passDebtPending=false; passFromTeam=-1;
+  data = buildData();
+  render();
+}
+
+function render(){
+  renderScoreboard();
+  if(step >= data.length){ renderFinal(); return; }
+  const item = data[step];
+  const totalQ = data.filter(x=>!x.type).length;
+  const qIndex = data.slice(0, step+1).filter(x=>!x.type).length;
+  const pct = (step/data.length*100);
+
+  if(item.type==='slide'){
+    clearInterval(timer);
+    panel.classList.remove('shake');
+    panel.innerHTML = `
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="progress-label">${item.topic}</div>
+      </div>
+      <span class="badge">Слайд-переход · итоги темы</span>
+      <h2 style="margin-top:12px;">${item.title}</h2>
+      <div class="slide-text" style="margin-top:16px;">${item.html}</div>
+      <div class="controls">
+        <button class="btn-primary" onclick="next()">Дальше →</button>
+      </div>`;
+  } else {
+    bonusThisQuestion = (Math.random() < 0.2);
+    betActive = false;
+    const inDebt = (passDebtTeam === currentTeam);
+    panel.classList.remove('shake');
+    panel.innerHTML = `
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="progress-label">${item.topic} · вопрос ${qIndex} из ${totalQ}</div>
+      </div>
+      <div class="qmeta">
+        <span class="badge">Ход: ${teams[currentTeam]}
+          ${bonusThisQuestion?'<span class="bonus-tag">🔥 x2</span>':''}
+          ${betActive?'<span class="bet-tag">ставка x2</span>':''}
+          ${inDebt?'<span class="debt-tag">'+(passDebtPending?'свой вопрос после переданного':'переданный + свой')+'</span>':''}
+          ${passFromTeam>=0 && inDebt && !passDebtPending?'<span class="pass-tag">от '+teams[passFromTeam]+'</span>':''}
+        </span>
+        <span class="clock" id="clock">60 сек</span>
+      </div>
+      <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+      <div class="question ${bonusThisQuestion?'bonus':''}">${item.q}</div>
+      <div class="options" id="options">
+        ${item.opts.map((o,i)=>`<div class="option" data-i="${i}" onclick="pick(${i})">${String.fromCharCode(65+i)}) ${o}</div>`).join('')}
+      </div>
+      <div class="controls" id="controls">
+        <button class="btn-fifty" id="fiftyBtn" onclick="useFifty()" ${fiftyLeft[currentTeam]>0?'':'disabled'}>50/50</button>
+        <button class="btn-pass" id="passBtn" onclick="usePass()" ${passLeft[currentTeam]>0 && !inDebt ?'':'disabled'}>🔁 Передать вопрос</button>
+        <button class="btn-bet" id="betBtn" onclick="useBet()" ${betLeft[currentTeam]>0?'':'disabled'}>x2 Ставка</button>
+      </div>`;
+    startTimer();
+  }
+}
+
+function useFifty(){
+  if(answered) return;
+  if(fiftyLeft[currentTeam]<=0) return;
+  fiftyLeft[currentTeam]--;
+  sndPick();
+  const item = data[step];
+  const wrongIdx = item.opts.map((_,i)=>i).filter(i=>i!==item.correct);
+  const remove = shuffleArr(wrongIdx).slice(0,2);
+  document.querySelectorAll('#options .option').forEach(el=>{
+    const i = +el.dataset.i;
+    if(remove.includes(i)) el.classList.add('hidden');
+  });
+  const btn = document.getElementById('fiftyBtn');
+  if(btn) btn.disabled = true;
+  renderScoreboard();
+}
+
+function usePass(){
+  if(answered) return;
+  if(passLeft[currentTeam]<=0) return;
+  if(passDebtTeam === currentTeam) return;
+  passLeft[currentTeam]--;
+  sndPass();
+  const passer = currentTeam;
+  const toTeam = (currentTeam+1) % teams.length;
+  currentTeam = toTeam;
+  passDebtTeam = toTeam;
+  passDebtPending = false;
+  passFromTeam = passer;
+  betActive = false;
+  renderScoreboard();
+  render();
+}
+
+function useBet(){
+  if(answered) return;
+  if(betLeft[currentTeam]<=0) return;
+  if(betActive) return;
+  betLeft[currentTeam]--;
+  betActive = true;
+  sndBet();
+  renderScoreboard();
+  render();
+}
+
+function pick(i){
+  if(answered) return;
+  sndPick();
+  revealAnswer(i);
+}
+
+function revealAnswer(picked){
+  answered = true;
+  clearInterval(timer);
+  const item = data[step];
+  const opts = document.querySelectorAll('#options .option');
+  opts.forEach((el,i)=>{
+    if(i===item.correct) el.classList.add('correct');
+    else if(i===picked) el.classList.add('wrong');
+  });
+  const correct = (picked === item.correct);
+  const elapsed = Math.round((Date.now()-questionStart)/1000);
+  times[currentTeam].push(elapsed);
+
+  if(correct){
+    sndCorrect();
+    miniConfetti(40);
+    streaks[currentTeam]++;
+  } else {
+    sndWrong();
+    streaks[currentTeam]=0;
+    panel.classList.add('shake');
+    setTimeout(()=>panel.classList.remove('shake'), 450);
+  }
+
+  let penaltyMsg = '';
+  if(passDebtTeam === currentTeam && !passDebtPending){
+    if(correct && passFromTeam >= 0){
+      scores[passFromTeam] -= 1;
+      sndPenalty();
+      penaltyMsg = `📉 ${teams[passFromTeam]} теряет 1 балл за передачу вопроса`;
+      renderScoreboard();
+    }
+    passFromTeam = -1;
+  }
+
+  const fastBonus = (correct && elapsed <= 15) ? 1 : 0;
+  const base = bonusThisQuestion ? 2 : 1;
+  const streakMult = streaks[currentTeam]>=3 ? 2 : 1;
+  let add = correct ? (base*streakMult + fastBonus) : 0;
+  let betMsg = '';
+  if(betActive){
+    if(correct){ add *= 2; betMsg = ' 💰 Ставка x2 сработала!'; }
+    else { add = -1; betMsg = ' 💰 Ставка x2 проиграна: −1'; }
+  }
+
+  const ctr = document.getElementById('controls');
+  const streakMsg = correct && streaks[currentTeam]>=3 ? ` 🔥 Серия x${streaks[currentTeam]}!` : '';
+  const fastMsg = fastBonus ? ' ⚡ Бонус за скорость +1' : '';
+  ctr.innerHTML = `
+    <button class="btn-gold" onclick="award(${correct},${add})">
+      ${correct ? 'Верно '+(add>=0?'+'+add:add) : (betActive && add<0 ? 'Ответ неверный ('+add+')' : 'Ответ неверный')}
+    </button>
+    <div class="compliment">${correct ? compliment()+streakMsg+fastMsg+betMsg : consolation()+betMsg}</div>
+    ${penaltyMsg ? `<div class="penalty">${penaltyMsg}</div>` : ''}`;
+}
+
+function award(ok, add){
+  scores[currentTeam] += add;
+  betActive = false;
+
+  if(passDebtTeam === currentTeam && !passDebtPending){
+    const nextItem = data[step + 1];
+    if(!nextItem){
+      passDebtTeam = -1; passDebtPending = false;
+      step++;
+      currentTeam = (currentTeam+1) % teams.length;
+      render();
+      window.scrollTo({top:0, behavior:'smooth'});
+      return;
+    }
+    if(nextItem.type === 'slide'){
+      passDebtPending = true;
+      step++;
+      render();
+      window.scrollTo({top:0, behavior:'smooth'});
+      return;
+    }
+    passDebtPending = true;
+    step++;
+    render();
+    window.scrollTo({top:0, behavior:'smooth'});
+    return;
+  } else if(passDebtTeam === currentTeam && passDebtPending){
+    passDebtTeam = -1; passDebtPending = false;
+  }
+
+  step++;
+  currentTeam = (currentTeam+1) % teams.length;
+  render();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function next(){
+  step++;
+  render();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ================= ФИНАЛ ================= */
+function renderFinal(){
+  clearInterval(timer);
+  panel.classList.remove('shake');
+  sndFanfare();
+  const max = Math.max(...scores);
+  const winners = teams.filter((_,i)=>scores[i]===max);
+
+  const ranked = teams.map((t,i)=>({t, s:scores[i], i})).sort((a,b)=>b.s-a.s);
+  const top = ranked.slice(0,3);
+  const placeOrder = [1,0,2];
+  const medals = ['🥇','🥈','🥉'];
+
+  let fastestIdx = -1, fastestAvg = Infinity;
+  times.forEach((arr,i)=>{
+    if(arr.length){ const avg = arr.reduce((a,b)=>a+b,0)/arr.length; if(avg<fastestAvg){ fastestAvg=avg; fastestIdx=i; } }
+  });
+
+  const podiumHTML = top.length ? `
+    <div class="podium">
+      ${placeOrder.map(pos=>{
+        const p = top[pos]; if(!p) return '';
+        return `<div class="place p${pos+1}">
+          <div class="medal">${medals[pos]}</div>
+          <div class="bar">
+            <div class="ppts">${p.s}</div>
+          </div>
+          <div class="pname">${p.t}</div>
+        </div>`;
+      }).join('')}
+    </div>` : '';
+
+  panel.innerHTML = `
+    <div class="final">
+      <h2>🏆 Итоги викторины</h2>
+      <div class="winner" style="font-size:22px; font-weight:800; color:var(--gold); margin:14px 0;">
+        ${winners.length>1 ? 'Победила дружба: '+winners.join(', ') : 'Победитель: '+winners[0]}
+      </div>
+
+      ${podiumHTML}
+
+      ${fastestIdx>=0 ? `<div class="fastest">⚡ Самая быстрая команда: <b>${teams[fastestIdx]}</b> (в среднем ${fastestAvg.toFixed(1)} сек)</div>` : ''}
+
+      <div class="final-mark">
+        <div class="five">5</div>
+        <div class="final-note">Вам всем сегодня <span class="accent">(наверное)</span> 5</div>
+        <div class="final-thanks">Спасибо за внимание!</div>
+      </div>
+
+      <div class="final-actions">
+        <button class="btn-primary" onclick="resetGame()">Играть заново</button>
+      </div>
+
+      <div class="book-cta">
+        <div class="book-arrows" onclick="openDahl(event)">👉</div>
+        <a class="book-btn"
+           href="${DAHL_URL}"
+           target="_blank"
+           rel="noopener noreferrer"
+           onclick="openDahl(event)">
+          <span class="book-face">😜</span>
+          <span class="book-text">
+            <span class="book-title">Хотите узнать больше про Даля?</span>
+            <span class="book-sub">Нажмите сюда — интересные факты!</span>
+          </span>
+        </a>
+      </div>
+    </div>`;
+  confetti();
+}
+
+function confetti(){
+  for(let i=0;i<120;i++){
+    const c = document.createElement('div');
+    c.className='confetti';
+    c.style.left = Math.random()*100+'vw';
+    c.style.background = ['#c9a227','#0e6b5c','#7aa8ff','#1e9e6a','#ff9ec7','#b6ff9e','#ff7b00'][Math.floor(Math.random()*7)];
+    c.style.animationDelay = (Math.random()*1.5)+'s';
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(), 5000);
+  }
+}
+
+function resetGame(){
+  scores=[0,0,0,0]; streaks=[0,0,0,0];
+  fiftyLeft=[1,1,1,1]; passLeft=[1,1,1,1]; betLeft=[1,1,1,1];
+  times=[[],[],[],[]];
+  currentTeam=0; step=0; betActive=false;
+  passDebtTeam=-1; passDebtPending=false; passFromTeam=-1;
+  renderSetup();
+}
+
+/* ================= ТЕМА / ЗВУК ================= */
+const themeBtn = document.getElementById('themeBtn');
+themeBtn.onclick = ()=>{
+  document.body.classList.toggle('dark');
+  themeBtn.textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+};
+const soundBtn = document.getElementById('soundBtn');
+soundBtn.onclick = ()=>{
+  soundOn = !soundOn;
+  soundBtn.textContent = soundOn ? '🔊' : '🔇';
+};
+
+/* ================= ПАРАЛЛАКС ================= */
+document.addEventListener('mousemove', (e)=>{
+  const x = (e.clientX/window.innerWidth - 0.5)*20;
+  const y = (e.clientY/window.innerHeight - 0.5)*20;
+  document.querySelectorAll('.bg-layer').forEach((el,i)=>{
+    el.style.transform = `translate(${x*(i+1)*0.4}px, ${y*(i+1)*0.4}px)`;
+  });
+});
+
+/* ================= СТАРТ ================= */
+data = buildData();
+renderScoreboard();
+renderSetup();
+</script>
+</body>
+</html>
