@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Викторина: Жизнь и словарь Владимира Даля</title>
+<style>
+  :root{
+    --text:#12213a; --muted:#5b6b82;
+    --accent:#0e6b5c; --accent2:#1e9e6a; --gold:#c9a227; --red:#c0392b;
+    --glass:rgba(255,255,255,.32);
+    --glass-strong:rgba(255,255,255,.55);
+    --border:rgba(255,255,255,.65);
+    --shadow:0 12px 40px rgba(30,50,80,.18);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{min-height:100%;}
+  body{
+    font-family:'Inter','Segoe UI',Arial,sans-serif;
+    color:var(--text); min-height:100vh; padding:24px 16px;
+    position:relative; overflow-x:hidden;
+    background:#e8eef7;
+  }
+
+  /* ===== Анимированные градиентные слои ===== */
+  .bg-layer{
+    position:fixed; inset:-20%; z-index:-3; pointer-events:none;
+    filter:blur(60px) saturate(160%);
+    opacity:.9;
+  }
+  .bg-layer.a{
+    background:
+      radial-gradient(circle at 20% 30%, #7aa8ff 0%, transparent 40%),
+      radial-gradient(circle at 80% 20%, #ffc878 0%, transparent 40%),
+      radial-gradient(circle at 70% 80%, #6ee0c0 0%, transparent 40%),
+      radial-gradient(circle at 15% 85%, #c9a8ff 0%, transparent 40%);
+    animation:float1 18s ease-in-out infinite alternate;
+  }
+  .bg-layer.b{
+    background:
+      radial-gradient(circle at 60% 10%, #ff9ec7 0%, transparent 40%),
+      radial-gradient(circle at 25% 70%, #8ee6ff 0%, transparent 40%),
+      radial-gradient(circle at 90% 60%, #b6ff9e 0%, transparent 40%);
+    animation:float2 22s ease-in-out infinite alternate;
+    opacity:.7;
+  }
+  .bg-layer.c{
+    background:linear-gradient(135deg,#dce9ff,#fff1dc 40%,#d9f5ea 70%,#ece0ff);
+    animation:hueShift 30s linear infinite;
+    opacity:.55;
+  }
+  @keyframes float1{
+    0%{transform:translate(0,0) scale(1);}
+    50%{transform:translate(4%, -3%) scale(1.08);}
+    100%{transform:translate(-3%, 4%) scale(1.03);}
+  }
+  @keyframes float2{
+    0%{transform:translate(0,0) scale(1.05);}
+    50%{transform:translate(-4%, 3%) scale(1);}
+    100%{transform:translate(3%, -4%) scale(1.08);}
+  }
+  @keyframes hueShift{
+    0%{filter:hue-rotate(0deg);}
+    100%{filter:hue-rotate(360deg);}
+  }
+
+  h1,h2,h3{font-family:'Inter','Segoe UI',Arial,sans-serif; font-weight:800; letter-spacing:-.02em;}
+  .wrap{max-width:1080px; margin:0 auto; position:relative; z-index:1;}
+
+  .header{text-align:center; margin-bottom:22px;}
+  .header h1{
+    font-size:clamp(22px,3.5vw,36px); color:#0f1d33;
+    text-shadow:0 2px 20px rgba(255,255,255,.6);
+  }
+  .header p{color:#3d4d66; margin-top:8px; font-size:15px; text-shadow:0 1px 10px rgba(255,255,255,.6);}
+
+  /* ===== Стеклянные карточки команд ===== */
+  .scoreboard{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px;}
+  .team-card{
+    position:relative;
+    background:var(--glass);
+    backdrop-filter:blur(22px) saturate(180%);
+    -webkit-backdrop-filter:blur(22px) saturate(180%);
+    border:1px solid var(--border);
+    border-radius:20px; padding:14px 12px; text-align:center;
+    box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.8);
+    transition:.35s ease; overflow:hidden;
+  }
+  /* блик на стекле */
+  .team-card::before{
+    content:""; position:absolute; top:-60%; left:-30%;
+    width:80%; height:200%;
+    background:linear-gradient(115deg, rgba(255,255,255,.7), rgba(255,255,255,0) 60%);
+    transform:rotate(8deg); pointer-events:none;
+    opacity:.6;
+  }
+  .team-card.active{
+    background:linear-gradient(135deg, rgba(14,107,92,.85), rgba(30,158,106,.85));
+    color:#fff; transform:translateY(-4px) scale(1.04);
+    box-shadow:0 16px 40px rgba(14,107,92,.4), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .team-card .name{font-size:13px; opacity:.85; word-break:break-word; font-weight:600; position:relative;}
+  .team-card .score{font-size:26px; font-weight:800; margin-top:2px; position:relative;}
+
+  /* ===== Главная стеклянная панель ===== */
+  .panel{
+    position:relative;
+    background:var(--glass-strong);
+    backdrop-filter:blur(30px) saturate(200%);
+    -webkit-backdrop-filter:blur(30px) saturate(200%);
+    border:1px solid var(--border);
+    border-radius:28px; padding:30px;
+    box-shadow:0 24px 70px rgba(30,50,80,.22), inset 0 1px 0 rgba(255,255,255,.9);
+    animation:fadeIn .45s ease; overflow:hidden;
+  }
+  /* большой блик по панели */
+  .panel::before{
+    content:""; position:absolute; top:-40%; left:-20%;
+    width:60%; height:180%;
+    background:linear-gradient(115deg, rgba(255,255,255,.55), rgba(255,255,255,0) 55%);
+    transform:rotate(10deg); pointer-events:none;
+  }
+  @keyframes fadeIn{from{opacity:0; transform:translateY(12px);} to{opacity:1; transform:none;}}
+
+  .badge{
+    display:inline-flex; align-items:center; gap:6px;
+    background:rgba(14,107,92,.12); color:var(--accent);
+    padding:5px 12px; border-radius:999px; font-size:13px; font-weight:700;
+    border:1px solid rgba(14,107,92,.22);
+    backdrop-filter:blur(6px); position:relative;
+  }
+  .timer-bar{height:7px; background:rgba(30,50,80,.12); border-radius:999px; overflow:hidden; margin:16px 0 22px; position:relative;}
+  .timer-fill{height:100%; width:100%; background:linear-gradient(90deg,var(--accent),var(--accent2),#7ad9b3); transition:width 1s linear; border-radius:999px;}
+  .question{font-size:clamp(19px,2.6vw,26px); font-weight:800; margin-bottom:20px; line-height:1.35; letter-spacing:-.01em; position:relative;}
+
+  .options{display:grid; gap:10px; position:relative;}
+  .option{
+    position:relative;
+    padding:15px 18px; border-radius:18px; font-size:16px; cursor:pointer;
+    background:rgba(255,255,255,.45);
+    border:1px solid rgba(255,255,255,.8);
+    backdrop-filter:blur(14px) saturate(160%);
+    -webkit-backdrop-filter:blur(14px) saturate(160%);
+    transition:.2s ease; font-weight:600;
+    box-shadow:0 4px 14px rgba(30,50,80,.08), inset 0 1px 0 rgba(255,255,255,.8);
+    overflow:hidden;
+  }
+  .option::before{
+    content:""; position:absolute; top:-50%; left:-25%;
+    width:70%; height:180%;
+    background:linear-gradient(115deg, rgba(255,255,255,.6), rgba(255,255,255,0) 60%);
+    transform:rotate(8deg); pointer-events:none; opacity:.5;
+  }
+  .option:hover{
+    background:rgba(255,255,255,.75);
+    border-color:var(--accent2);
+    transform:translateY(-2px);
+    box-shadow:0 10px 26px rgba(30,158,106,.22), inset 0 1px 0 #fff;
+  }
+  .option.correct{
+    background:rgba(30,158,106,.22);
+    border-color:var(--accent2); color:#0b5a3d;
+  }
+  .option.wrong{
+    background:rgba(192,57,43,.16);
+    border-color:var(--red); color:#8e2a20;
+  }
+
+  .controls{display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; position:relative;}
+  button{
+    padding:12px 22px; border-radius:16px; font-size:15px;
+    cursor:pointer; transition:.2s; font-weight:700; font-family:inherit;
+    border:1px solid rgba(255,255,255,.6);
+    backdrop-filter:blur(8px);
+  }
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; box-shadow:0 8px 22px rgba(14,107,92,.35);}
+  .btn-primary:hover{transform:translateY(-2px); box-shadow:0 12px 28px rgba(14,107,92,.45);}
+  .btn-gold{background:linear-gradient(135deg,#e2b93b,var(--gold)); color:#fff; box-shadow:0 8px 22px rgba(201,162,39,.4);}
+  .btn-gold:hover{transform:translateY(-2px); box-shadow:0 12px 28px rgba(201,162,39,.5);}
+  .btn-ghost{background:rgba(255,255,255,.55); color:var(--text);}
+  .btn-ghost:hover{background:#fff;}
+
+  .slide-text{font-size:16.5px; line-height:1.75; color:#2c3a52; position:relative;}
+  .slide-text p{margin-bottom:14px;}
+  .slide-text b{color:#0f1d33;}
+
+  .setup input{
+    width:100%; padding:12px 14px; font-size:16px; font-family:inherit;
+    border:1px solid rgba(255,255,255,.9); border-radius:14px;
+    background:rgba(255,255,255,.55); backdrop-filter:blur(10px);
+    margin-top:6px; outline:none; transition:.2s; position:relative;
+  }
+  .setup input:focus{border-color:var(--accent2); box-shadow:0 0 0 4px rgba(30,158,106,.18); background:rgba(255,255,255,.8);}
+  .setup label{display:block; margin-top:14px; font-weight:700; font-size:15px; position:relative;}
+
+  .final{text-align:center; position:relative;}
+  .final h2{font-size:30px; margin-bottom:18px; color:var(--accent);}
+  .final .winner{font-size:22px; font-weight:800; margin:14px 0; color:var(--gold);}
+
+  .confetti{position:fixed; top:-10px; width:9px; height:9px; border-radius:2px; opacity:.9; pointer-events:none; animation:fall 3s linear forwards;}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg); opacity:0;}}
+
+  @media(max-width:700px){
+    body{padding:16px 10px;}
+    .scoreboard{grid-template-columns:repeat(2,1fr);}
+    .panel{padding:20px; border-radius:22px;}
+    .option{font-size:15px; padding:13px 15px;}
+    .bg-layer{filter:blur(40px) saturate(150%);}
+  }
+</style>
+</head>
+<body>
+<!-- Анимированные градиентные слои -->
+<div class="bg-layer a"></div>
+<div class="bg-layer b"></div>
+<div class="bg-layer c"></div>
+
+<div class="wrap">
+  <div class="header">
+    <h1>Жизнь и словарь Владимира Даля</h1>
+    <p>Интерактивная викторина · 4 команды · 12 вопросов</p>
+  </div>
+
+  <div class="scoreboard" id="scoreboard"></div>
+  <div class="panel" id="panel"></div>
+</div>
+
+<script>
+let teams = ["Команда 1","Команда 2","Команда 3","Команда 4"];
+let scores = [0,0,0,0];
+let currentTeam = 0;
+
+const data = [
+  // --- ТЕМА 1 ---
+  // Ответ на B
+  {q:"Первый брак Владимира Даля был с…", opts:["Юлия Андреева","Юлия Андерé","Юлиана Андерсон","Юлия Андре"], correct:1},
+  // Ответ на C
+  {q:"Кто из великих поэтов был у него в друзьях?", opts:["Лермонтов","Некрасов","Пушкин","Жуковский"], correct:2},
+  // Ответ на D
+  {q:"Что подарил этот друг Далю перед своей смертью?", opts:["Перстень с рубином","Тетрадь со стихами","Золотую цепочку","Перстень с изумрудом"], correct:3},
+  // Ответ на B
+  {q:"Где родился Владимир Даль?", opts:["В посёлке Луганский завод Харьковской губернии (ныне Харьков)","В посёлке Луганский завод Екатеринославской губернии (ныне Луганск)","В городе Луганске Екатеринославской губернии (ныне Луганск)","В посёлке Луганский завод Екатеринославской губернии (ныне Луганская область)"], correct:1},
+  {type:"slide", title:"ТЕМА 1. Жизнь Даля", html:`
+    <p>Владимир Иванович Даль родился <b>10 (22) ноября 1801 года</b> в посёлке Луганский завод Екатеринославской губернии — ныне это город Луганск. Отсюда и его псевдоним — «Казак Луганский». Он был моряком, военным врачом, писателем и этнографом, а главным делом жизни стал «Толковый словарь живого великорусского языка».</p>
+    <p>Но была у Даля и большая дружба — с Пушкиным. И у этой дружбы есть очень трогательная история.</p>
+    <p>Перед смертью Пушкин подарил Далю свой перстень с изумрудом — восьмиугольный, с надписью на древнееврейском языке. Произошло это в последние часы жизни поэта, <b>29 января (10 февраля) 1837 года</b>: после дуэли Пушкин прожил ещё 26 часов и раздал близким важные для него вещи. Он снял перстень с руки, надел его на палец Далю и попросил не продавать его в чужие руки. Даль так и не расстался с этим «талисманом» до конца жизни — а потом передал его вдове Пушкина, Наталье Николаевне, и она просила сохранить его для наследников.</p>
+    <p>Есть и ещё одна известная деталь — но уже в обратную сторону. Когда Пушкин выехал на дуэль, он, по легенде, был в тулупе, который подарил ему именно Даль. Вот такая дружба: перстень — в одну сторону, тулуп — в другую.</p>`},
+
+  // --- ТЕМА 2 ---
+  // Ответ на C
+  {q:"Что означает слово из словаря Даля «Тороватый»?", opts:["Щедрый, но скупой","Скупой, не щедрый","Щедрый, не скупой","Торопливый, не скупой"], correct:2},
+  // Ответ на D
+  {q:"Сколько лет заняла работа над словарём?", opts:["35 лет","63 года","52 года","53 года"], correct:3},
+  // Ответ на B
+  {q:"Какое слово Даль придумал вместо «гармония»?", opts:["Сгласие","Сглас","Глас","Согласие"], correct:1},
+  // Ответ на A (оставим один на A для разнообразия)
+  {q:"С какого слова Даль начал собирать словарь?", opts:["Замолаживает","Пасмурнеет","Заволакивает","Ненастье"], correct:0},
+  {type:"slide", title:"ТЕМА 2. Словарь Даля", html:`
+    <p>Работа над словарём заняла <b>53 года</b>. Началось всё в марте 1819 года. Восемнадцатилетний мичман Володя Даль ехал из Петербурга по почтовому тракту. Смотрит в морозное небо — и извозчик тоже глядит туда и говорит: «Замолаживает». То есть: пасмурнеет, заволакивается тучами, клонится к ненастью. Даль такого слова никогда не слышал — и записал его в тетрадку. Он тогда ещё не знал, что только что начал дело всей своей жизни.</p>
+    <p>А закончилось всё за неделю до смерти, в 1872 году. Даль уже был прикован к постели. И он продиктовал дочери четыре последних слова, которые услышал от прислуги, — чтобы она внесла их в рукопись.</p>
+    <p>Итог — <b>4 тома, около 200 000 слов и 30 000 пословиц, поговорок и загадок</b>.</p>
+    <p>Но самое интересное — Даль не удержался и подсунул читателям собственные выдумки: «сглас» вместо «гармония», «живуля» вместо «автомат», «ловкосилье» вместо «гимнастика». Когда подделку раскрыли, ему пришлось написать статью «Ответ на приговор» — и честно признаться: да, есть слова, «не бывшие доселе в обиходе».</p>`},
+
+  // --- ТЕМА 3 ---
+  // Ответ на D
+  {q:"Кем был В.И. Даль во время русско-турецкой войны?", opts:["Военный хирург-стоматолог","Военный врач-окулист","Военный хирург-терапевт","Военный хирург-окулист"], correct:3},
+  // Ответ на B
+  {q:"Кто вернул Далю верблюда с тетрадями?", opts:["Солдаты","Казаки","Турки","Офицеры"], correct:1},
+  // Ответ на A
+  {q:"В какой войне Даль участвовал как военный хирург?", opts:["В русско-турецкой войне 1828–1829 годов","В русско-турецкой войне 1829–1830 годов","В русско-турецкой войне 1827–1828 годов","В русско-турецкой войне 1828–1830 годов"], correct:0},
+  // Ответ на C
+  {q:"Что делал Даль как военный хирург-окулист?", opts:["Делал операции на глазах, в том числе удалял катаракту и лечил пленных","Делал операции на глазах, в том числе удалял глаукому","Делал операции на глазах, в том числе удалял катаракту","Делал операции на глазах, в том числе удалял катаракту и принимал роды"], correct:2},
+  {type:"slide", title:"ТЕМА 3. Военная жизнь Даля", html:`
+    <p>Даль был не только писателем и собирателем слов — он был <b>военным врачом</b>. И на войне с ним случались истории, достойные приключенческого романа.</p>
+    <p>Он участвовал в <b>русско-турецкой войне 1828–1829 годов</b> как военный хирург-окулист: делал операции на глазах, в том числе удалял катаракту. Солдаты его обожали — он лечил и своих, и пленных.</p>
+    <p>Однажды турки отбили верблюда, который вёз тетради Даля с материалами для словаря. Для него это была катастрофа — годы записей! Но казаки, обожавшие своего фронтового врача, тайно сходили в тыл к врагу и привезли верблюда с грузом обратно. Вот так словарь Даля был спасён казачьей смекалкой.</p>`}
+];
+
+let step = 0;
+let timer = null;
+let timeLeft = 60;
+let answered = false;
+
+const panel = document.getElementById('panel');
+const scoreboard = document.getElementById('scoreboard');
+
+function renderScoreboard(){
+  scoreboard.innerHTML = teams.map((t,i)=>`
+    <div class="team-card ${i===currentTeam?'active':''}">
+      <div class="name">${t}</div>
+      <div class="score">${scores[i]}</div>
+    </div>`).join('');
+}
+
+function startTimer(){
+  clearInterval(timer);
+  timeLeft = 60; answered = false;
+  const bar = document.getElementById('timerFill');
+  if(bar) bar.style.width = '100%';
+  timer = setInterval(()=>{
+    timeLeft--;
+    if(bar) bar.style.width = (timeLeft/60*100)+'%';
+    const clock = document.getElementById('clock');
+    if(clock) clock.textContent = timeLeft+' сек';
+    if(timeLeft<=0){ clearInterval(timer); if(!answered) revealAnswer(null); }
+  },1000);
+}
+
+function renderSetup(){
+  clearInterval(timer);
+  panel.innerHTML = `
+    <div class="setup">
+      <span class="badge">Настройка игры</span>
+      <h2 style="margin-top:12px;">Введите названия команд</h2>
+      <p style="color:var(--muted); margin-top:8px; font-size:15px;">Можно оставить как есть или вписать свои.</p>
+      ${teams.map((t,i)=>`
+        <label>Команда ${i+1}
+          <input id="team${i}" value="${t}" maxlength="30">
+        </label>`).join('')}
+      <div class="controls">
+        <button class="btn-primary" onclick="startGame()">Начать викторину →</button>
+      </div>
+    </div>`;
+}
+
+function startGame(){
+  for(let i=0;i<4;i++){
+    const val = document.getElementById('team'+i).value.trim();
+    teams[i] = val || ('Команда '+(i+1));
+  }
+  scores=[0,0,0,0]; currentTeam=0; step=0;
+  render();
+}
+
+function render(){
+  renderScoreboard();
+  if(step >= data.length){ renderFinal(); return; }
+  const item = data[step];
+
+  if(item.type==='slide'){
+    clearInterval(timer);
+    panel.innerHTML = `
+      <span class="badge">Слайд-переход · факты</span>
+      <h2 style="margin-top:12px;">${item.title}</h2>
+      <div class="slide-text" style="margin-top:16px;">${item.html}</div>
+      <div class="controls">
+        <button class="btn-primary" onclick="next()">Дальше →</button>
+      </div>`;
+  } else {
+    panel.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <span class="badge">Ход: ${teams[currentTeam]}</span>
+        <span id="clock" style="font-weight:800; color:var(--accent);">60 сек</span>
+      </div>
+      <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+      <div class="question">${item.q}</div>
+      <div class="options" id="options">
+        ${item.opts.map((o,i)=>`<div class="option" data-i="${i}" onclick="pick(${i})">${String.fromCharCode(65+i)}) ${o}</div>`).join('')}
+      </div>
+      <div class="controls" id="controls"></div>`;
+    startTimer();
+  }
+}
+
+function pick(i){
+  if(answered) return;
+  revealAnswer(i);
+}
+
+function revealAnswer(picked){
+  answered = true;
+  clearInterval(timer);
+  const item = data[step];
+  const opts = document.querySelectorAll('#options .option');
+  opts.forEach((el,i)=>{
+    if(i===item.correct) el.classList.add('correct');
+    else if(i===picked) el.classList.add('wrong');
+  });
+  const ctr = document.getElementById('controls');
+  const correct = (picked === item.correct);
+  ctr.innerHTML = `
+    <button class="btn-gold" onclick="award(${correct})">
+      ${correct ? 'Верно' : 'Ответ неверный'}
+    </button>`;
+}
+
+function award(ok){
+  if(ok) scores[currentTeam]++;
+  currentTeam = (currentTeam+1) % teams.length;
+  next();
+}
+
+function next(){
+  step++;
+  render();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function renderFinal(){
+  clearInterval(timer);
+  const max = Math.max(...scores);
+  const winners = teams.filter((_,i)=>scores[i]===max);
+  panel.innerHTML = `
+    <div class="final">
+      <h2>🏆 Итоги викторины</h2>
+      <div class="winner">${winners.length>1 ? 'Победила дружба: '+winners.join(', ') : 'Победитель: '+winners[0]}</div>
+      <p style="font-size:17px; margin:12px 0 24px; color:var(--muted);">${teams.map((t,i)=>`${t} — <b>${scores[i]}</b> балл(ов)`).join(' · ')}</p>
+      <button class="btn-primary" onclick="resetGame()">Играть заново</button>
+    </div>`;
+  confetti();
+}
+
+function confetti(){
+  for(let i=0;i<120;i++){
+    const c = document.createElement('div');
+    c.className='confetti';
+    c.style.left = Math.random()*100+'vw';
+    c.style.background = ['#c9a227','#0e6b5c','#7aa8ff','#1e9e6a','#ff9ec7','#b6ff9e'][Math.floor(Math.random()*6)];
+    c.style.animationDelay = (Math.random()*1.5)+'s';
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(), 5000);
+  }
+}
+
+function resetGame(){
+  scores=[0,0,0,0]; currentTeam=0; step=0;
+  renderSetup();
+}
+
+renderScoreboard();
+renderSetup();
+</script>
+</body>
+</html>
